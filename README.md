@@ -1,0 +1,2 @@
+# asynckb
+完全使用Python编程语言编写的Python异步驱动，遵循asyncio标准，支持Python应用通过asyncio标准接口异步连接KES数据库。
