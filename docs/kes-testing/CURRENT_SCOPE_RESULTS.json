@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-15",
+  "points": 151,
+  "nodes": 663,
+  "design_scenes": 365,
+  "outcomes": {
+    "passed": 663
+  },
+  "source_sha256": "516ae5049d26c986a138081e85ca690e591421f5b58cc0a607f252bcd9955434",
+  "scope_date": "2026-12-15",
+  "evidence": "docs/_static/kes-testing/review-20261215",
+  "note": "2026-12-15 实际重跑三模式功能、现有实例认证、隔离认证及评审专项。",
+  "hash_scope": "sorted tests/kes/**/*.py: relative path + NUL + file bytes",
+  "modules": {
+    "CONN": {
+      "points": 8,
+      "nodes": 18,
+      "outcomes": {
+        "passed": 18
+      }
+    },
+    "PROTO": {
+      "points": 26,
+      "nodes": 104,
+      "outcomes": {
+        "passed": 104
+      }
+    },
+    "TYPE": {
+      "points": 33,
+      "nodes": 84,
+      "outcomes": {
+        "passed": 84
+      }
+    },
+    "EXEC": {
+      "points": 41,
+      "nodes": 203,
+      "outcomes": {
+        "passed": 203
+      }
+    },
+    "POOL": {
+      "points": 8,
+      "nodes": 27,
+      "outcomes": {
+        "passed": 27
+      }
+    },
+    "SA": {
+      "points": 20,
+      "nodes": 40,
+      "outcomes": {
+        "passed": 40
+      }
+    },
+    "AUTH": {
+      "points": 15,
+      "nodes": 187,
+      "outcomes": {
+        "passed": 187
+      }
+    }
+  },
+  "review": {
+    "nodes": 75,
+    "passed": 75
+  }
+}
