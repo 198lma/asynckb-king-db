@@ -5,6 +5,7 @@ import importlib.util
 from pathlib import Path
 import subprocess
 import sys
+import time
 import unittest
 
 
@@ -73,6 +74,19 @@ class PerformanceAccountingTests(unittest.TestCase):
         self.assertEqual(result["completed"], len(observed))
         self.assertEqual(result["errors"], 0)
         self.assertEqual({worker for worker, _ in observed}, {0, 1, 2})
+
+    def test_slow_resource_sampling_does_not_starve_short_workloads(self):
+        tool = load_tool()
+        original_resources = tool.resources
+        tool.resources = lambda: (time.sleep(0.05), original_resources())[1]
+
+        async def operation(worker, sequence):
+            await asyncio.sleep(0)
+
+        result = asyncio.run(
+            tool.run_load(operation, workers=1, duration=0.02)
+        )
+        self.assertGreater(result["completed"], 0)
 
     def test_cli_propagates_failed_benchmark_exit_status(self):
         # Isolate the CLI boundary without running database workloads.

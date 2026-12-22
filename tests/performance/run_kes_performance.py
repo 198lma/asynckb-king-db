@@ -142,9 +142,12 @@ async def run_load(operation, *, workers, duration):
             except asyncio.TimeoutError:
                 pass
 
+    worker_tasks = [
+        asyncio.create_task(worker(number)) for number in range(workers)
+    ]
     monitor_task = asyncio.create_task(monitor())
     try:
-        await asyncio.gather(*(worker(number) for number in range(workers)))
+        await asyncio.gather(*worker_tasks)
     finally:
         stop.set()
         await monitor_task
