@@ -1,5 +1,5 @@
 # Copyright (C) 2016-present the asyncpg authors and contributors
-# <see AUTHORS file>
+# <see NOTICE file>
 #
 # Released under the Apache 2.0 License.
 # Modified for asynckb: replace the upstream test runner with the KES suite.

@@ -1,3 +1,0 @@
-mysql: (7, 'done')
-oracle: (7, 'done')
-sqlserver: (0, 7, 'done')

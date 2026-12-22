@@ -37,9 +37,4 @@ testinstalled:
 
 
 quicktest:
-	$(PYTHON) -m pytest tests/kes/unit -q
-
-
-htmldocs:
-	$(PYTHON) -m pip install -e .[docs]
-	$(MAKE) -C docs html
+	$(PYTHON) -m pytest tests/kes -m unit -q

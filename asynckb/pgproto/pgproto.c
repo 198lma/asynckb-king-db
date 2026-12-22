@@ -41363,7 +41363,7 @@ __Pyx_RefNannySetupContext("PyInit_pgproto", 0);
 
   /* "asynckb/pgproto/pgproto.pyx":1
  * # Copyright (C) 2016-present the asyncpg authors and contributors             # <<<<<<<<<<<<<<
- * # <see AUTHORS file>
+ * # <see NOTICE file>
  * #
 */
   __pyx_t_6 = __Pyx_PyDict_NewPresized(0); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 1, __pyx_L1_error)

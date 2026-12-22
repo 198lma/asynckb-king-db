@@ -14,6 +14,7 @@ MODULES = (
     ("CONN", "连接初始化"), ("PROTO", "协议与异步调度"),
     ("TYPE", "类型 OID 与 Codec"), ("EXEC", "查询执行、事务与语句资源"),
     ("POOL", "连接池"), ("SA", "SQLAlchemy 方言"), ("AUTH", "用户认证"),
+    ("REG", "跨模块回归"),
 )
 
 
@@ -56,7 +57,7 @@ def validate(cases, sources):
     for case in cases:
         case_id, target = case["id"], case["nodeid"]
         if not re.fullmatch(
-                r"KB-(CONN|PROTO|TYPE|EXEC|POOL|SA|AUTH)-\d{3}", case_id):
+                r"KB-(CONN|PROTO|TYPE|EXEC|POOL|SA|AUTH|REG)-\d{3}", case_id):
             errors.append(f"invalid case_id: {case_id}")
         if target not in sources:
             errors.append(f"source missing: {case_id}: {target}")
@@ -72,8 +73,8 @@ def render_index(cases, sources):
         "模式、缓存大小等组合由 pytest 节点的 `[参数]` 后缀区分。", "",
         "通过 `pytest tests/kes -k KB-EXEC-049 -v` 按编号执行；",
         "JUnit 报告中的 `case_id`、`case_title`、`case_source` 用于追溯。", "",
-        "本索引由 `python3 tools/check_test_traceability.py --write-index` 生成，",
-        "新增测试时须同时更新方案、XMind、代码标记及 `tests/kes/case_manifest.json`。", "",
+        "本索引由 `python3 tools/check_test_traceability.py --write-index` 按需生成。",
+        "新增测试时须同时更新代码标记及 `tests/kes/case_manifest.json`。", "",
     ]
     for code, name in MODULES:
         group = sorted((c for c in cases if c["id"].startswith(f"KB-{code}-")),
@@ -108,8 +109,7 @@ def main():
         if args.write_index:
             index.parent.mkdir(parents=True, exist_ok=True)
             index.write_text(expected, encoding="utf-8")
-        elif (not index.exists()
-              or index.read_text(encoding="utf-8") != expected):
+        elif index.exists() and index.read_text(encoding="utf-8") != expected:
             errors.append("index is stale; run with --write-index")
     if errors:
         for error in errors:

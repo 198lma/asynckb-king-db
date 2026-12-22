@@ -1,5 +1,5 @@
 # Copyright (C) 2016-present the asyncpg authors and contributors
-# <see AUTHORS file>
+# <see NOTICE file>
 
 """为 asynckb 提供 KingbaseES 兼容模式支持。"""
 

@@ -6,7 +6,11 @@ Independent delivery repository: https://github.com/king-db/asynckb
 This distribution is derived from asyncpg 0.31.0.
 Upstream: https://github.com/MagicStack/asyncpg
 Copyright (C) 2016-present the asyncpg authors and contributors.
-Upstream author attribution is retained in AUTHORS.
+Upstream author attribution:
+
+MagicStack Inc.:
+    Elvis Pranskevichus <elvis@magic.io>
+    Yury Selivanov <yury@magic.io>
 License: Apache License 2.0; see LICENSE.
 
 The asynckb project changes the Python distribution, import namespace and

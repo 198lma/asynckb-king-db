@@ -22,14 +22,13 @@ The runtime path is::
 
 KES-specific code is limited to mode validation, dynamic KES type-codec
 registration, mode transaction syntax, small protocol-behavior corrections,
-and SQLAlchemy MySQL/Oracle/SQL Server dialects.  The current implementation
+and SQLAlchemy MySQL/Oracle/SQL Server dialects. The current implementation
 uses the inherited COPY and LISTEN/NOTIFY protocol implementations.
 
 The single-result query interfaces reject multiple result sets with
 ``UnsupportedClientFeatureError`` rather than flattening unrelated rows.
 SQLAlchemy Engines keep one detected compatibility mode and reject physical
-connections in a different mode. See
-`the code-review fixes and regression results <docs/kes-testing/CODE_REVIEW_20261214.md>`_.
+connections in a different mode.
 
 Installation
 ------------
@@ -44,12 +43,9 @@ your package index, choose one installation in a virtual environment::
 
 The wheel includes the KES dialect. Both extras install SQLAlchemy 2.0
 with asyncio support and greenlet. The Alembic extra also installs Alembic.
-For offline installation and the wheel matrix see
-`the delivery guide <https://github.com/king-db/asynckb/blob/main/docs/DELIVERY.md>`_.
-
-For a complete Chinese walkthrough, see
-`docs/quickstart_zh.rst <docs/quickstart_zh.rst>`_.  The full Chinese reference
-is in `docs/user_manual_zh.rst <docs/user_manual_zh.rst>`_.
+Release artifacts include platform-specific wheels and offline dependency
+bundles for CPython 3.9 through 3.14 on Linux x86_64 and Windows AMD64.
+Offline bundles include SHA256SUMS files. Verify checksums before installation.
 
 Build from source
 -----------------
@@ -84,7 +80,7 @@ For local development and unit tests in the checkout, use an editable
 build so the source package can load the extensions::
 
     python -m pip install -e ".[alembic]" pytest "pytest-asyncio>=0.23"
-    python -m pytest tests/kes tests/review -m unit -q
+    python -m pytest tests/kes -m unit -q
 
 Install and verify a wheel
 --------------------------
@@ -195,7 +191,7 @@ binding.  An already prepared statement is reused without rewriting.
 SQL Server declared locals, ``@@`` variables and EXEC argument labels are
 preserved, but this does not add server support for parameterized DECLARE
 batches or named EXEC argument assignment.  Other SQL syntax is not
-translated.  See ``docs/kes-testing/PLACEHOLDER_RESULTS.md`` for tested limits.
+translated. Other SQL syntax and server capabilities remain mode-specific.
 
 SQLAlchemy
 ----------
@@ -274,7 +270,8 @@ the surrounding expression does not determine the intended parameter type.
 Testing against KES
 -------------------
 
-The three-mode KES tests are maintained in ``tests/kes`` and ``tests/review``.
+The three-mode KES tests, including codec, SQLAlchemy and lifecycle regressions,
+are maintained under ``tests/kes``.
 
 Set the password and run all three compatibility modes::
 
@@ -291,7 +288,7 @@ The suite covers the portable asynckb API, KES-specific behavior, SQLAlchemy,
 and Alembic against MySQL, Oracle, and SQL Server compatibility modes.  The
 default local endpoints are ports 54321, 54322, and 54323 respectively; all
 connection settings can be overridden with ``ASYNCKB_KES_*`` environment
-variables documented in ``docs/kes-testing/TEST_PLAN.md``.
+variables.
 
 License
 -------
@@ -299,9 +296,6 @@ License
 See `LICENSE <LICENSE>`_ and `NOTICE <NOTICE>`_ for the Apache License 2.0,
 component licenses and attribution.
 
-Project policies
-----------------
-
-See `CHANGELOG.md <CHANGELOG.md>`_, `CONTRIBUTING.md <CONTRIBUTING.md>`_,
-`SECURITY.md <SECURITY.md>`_, and
-`docs/DELIVERY.md <docs/DELIVERY.md>`_.
+Project changes are recorded in ``CHANGELOG.md``. The wheel matrix and
+platform-specific build commands are defined in ``pyproject.toml`` and the
+Release workflow.

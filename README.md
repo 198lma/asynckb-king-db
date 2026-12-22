@@ -30,11 +30,33 @@ pip 在隔离环境安装构建依赖，编译扩展后将当前平台的 wheel 
 
 ```bash
 python -m pip install -e ".[alembic]" pytest "pytest-asyncio>=0.23"
-python -m pytest tests/kes tests/review -m unit -q
+python -m pytest tests/kes -m unit -q
+python -m pytest tests/performance -q
 ```
 
-## 使用与交付
+## 连接示例
 
-- [中文快速上手](docs/quickstart_zh.rst)和[用户手册](docs/user_manual_zh.rst)
-- [连接示例和三模式测试](README.rst#basic-usage)
-- [全版本构建、离线安装与发布](docs/DELIVERY.md)
+```python
+import asyncio
+import asynckb
+
+async def main():
+    con = await asynckb.connect(
+        host="127.0.0.1",
+        port=54321,
+        user="system",
+        password="your-password",
+        database="test",
+    )
+    try:
+        mode = con.get_kes_mode()
+        sql = "SELECT 1 FROM dual" if mode == "oracle" else "SELECT 1"
+        print(mode, await con.fetchval(sql))
+    finally:
+        await con.close()
+
+asyncio.run(main())
+```
+
+The driver detects MySQL, Oracle, or SQL Server compatibility mode after
+authentication. Use SQL syntax supported by the selected KES mode.

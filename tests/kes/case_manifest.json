@@ -753,5 +753,250 @@
     "id": "KB-PROTO-037",
     "title": "三模式执行表达式绑定；区分 SQL Server 参数化多语句与 MySQL/Oracle 的拒绝行为",
     "nodeid": "tests/kes/protocol_and_async/test_placeholders.py::test_expression_and_multistatement_bind_execution"
+  },
+  {
+    "id": "KB-REG-001",
+    "title": "Regression: authentication modules import without posix helpers",
+    "nodeid": "tests/kes/authentication/test_authentication_collection.py::test_authentication_modules_import_without_posix_helpers"
+  },
+  {
+    "id": "KB-REG-002",
+    "title": "Regression: oracle compiler retains explicit schema",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_oracle_compiler_retains_explicit_schema"
+  },
+  {
+    "id": "KB-REG-003",
+    "title": "Regression: sqlserver boolean bind processor preserves bool",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_sqlserver_boolean_bind_processor_preserves_bool"
+  },
+  {
+    "id": "KB-REG-004",
+    "title": "Regression: direction count uses current mode lexer",
+    "nodeid": "tests/kes/protocol_and_async/test_review_protocol_regressions.py::test_direction_count_uses_current_mode_lexer"
+  },
+  {
+    "id": "KB-REG-005",
+    "title": "Regression: gc checks cached statement identity",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_gc_checks_cached_statement_identity"
+  },
+  {
+    "id": "KB-REG-006",
+    "title": "Regression: pool initialization cancellation terminates established holders",
+    "nodeid": "tests/kes/pool/test_pool_regressions.py::test_pool_initialization_cancellation_terminates_established_holders"
+  },
+  {
+    "id": "KB-REG-007",
+    "title": "Regression: pool rejects wrong connection type and terminates it",
+    "nodeid": "tests/kes/pool/test_pool_regressions.py::test_pool_rejects_wrong_connection_type_and_terminates_it"
+  },
+  {
+    "id": "KB-REG-008",
+    "title": "Regression: transaction start failure clears top transaction",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_transaction_start_failure_clears_top_transaction"
+  },
+  {
+    "id": "KB-REG-009",
+    "title": "Regression: batch savepoint failure attempts rollback after server acceptance",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_batch_savepoint_failure_attempts_rollback_after_server_acceptance"
+  },
+  {
+    "id": "KB-REG-010",
+    "title": "Regression: reflection cast removal preserves literals",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_reflection_cast_removal_preserves_literals"
+  },
+  {
+    "id": "KB-REG-011",
+    "title": "Regression: numeric processors preserve decimal precision",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_numeric_processors_preserve_decimal_precision"
+  },
+  {
+    "id": "KB-REG-012",
+    "title": "Regression: mysql time processor preserves decoded duration",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_mysql_time_processor_preserves_decoded_duration"
+  },
+  {
+    "id": "KB-REG-013",
+    "title": "Regression: sqlserver uuid processor accepts decoded uuid",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_sqlserver_uuid_processor_accepts_decoded_uuid"
+  },
+  {
+    "id": "KB-REG-014",
+    "title": "Regression: deallocate lexer handles comments without matching other sql",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_deallocate_lexer_handles_comments_without_matching_other_sql"
+  },
+  {
+    "id": "KB-REG-015",
+    "title": "Regression: sqlalchemy high precision numeric round trip",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_sqlalchemy_high_precision_numeric_round_trip"
+  },
+  {
+    "id": "KB-REG-016",
+    "title": "Regression: engine keeps dialect identity and rejects mode changes",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_engine_keeps_dialect_identity_and_rejects_mode_changes"
+  },
+  {
+    "id": "KB-REG-017",
+    "title": "Regression: engine dialect events survive mode initialization",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_engine_dialect_events_survive_mode_initialization"
+  },
+  {
+    "id": "KB-REG-018",
+    "title": "Regression: multiset fetch rejects merged business rows",
+    "nodeid": "tests/kes/procedures_and_results/test_result_regressions.py::test_multiset_fetch_rejects_merged_business_rows"
+  },
+  {
+    "id": "KB-REG-019",
+    "title": "Regression: routine result set boundaries",
+    "nodeid": "tests/kes/procedures_and_results/test_result_regressions.py::test_routine_result_set_boundaries"
+  },
+  {
+    "id": "KB-REG-020",
+    "title": "Regression: pool wrong live connection type is closed on server",
+    "nodeid": "tests/kes/pool/test_pool_regressions.py::test_pool_wrong_live_connection_type_is_closed_on_server"
+  },
+  {
+    "id": "KB-REG-021",
+    "title": "Regression: batch execution interruptions preserve rows",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_batch_execution_interruptions_preserve_rows"
+  },
+  {
+    "id": "KB-REG-022",
+    "title": "Regression: batch finalize timeout rolls back written rows",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_batch_finalize_timeout_rolls_back_written_rows"
+  },
+  {
+    "id": "KB-REG-023",
+    "title": "Regression: transaction start failure recovers on live connection",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_transaction_start_failure_recovers_on_live_connection"
+  },
+  {
+    "id": "KB-REG-024",
+    "title": "Regression: batch recovery timeout terminates without masking error",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_batch_recovery_timeout_terminates_without_masking_error"
+  },
+  {
+    "id": "KB-REG-025",
+    "title": "Regression: batch timeout includes savepoint setup",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_batch_timeout_includes_savepoint_setup"
+  },
+  {
+    "id": "KB-REG-026",
+    "title": "Regression: batch timeout after begin does not leave open transaction",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_batch_timeout_after_begin_does_not_leave_open_transaction"
+  },
+  {
+    "id": "KB-REG-027",
+    "title": "Regression: batch cancellation during setup recovers transaction state",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_batch_cancellation_during_setup_recovers_transaction_state"
+  },
+  {
+    "id": "KB-REG-028",
+    "title": "Regression: oracle explicit schema prevents shadow table writes",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_oracle_explicit_schema_prevents_shadow_table_writes"
+  },
+  {
+    "id": "KB-REG-029",
+    "title": "Regression: sqlalchemy native time and uuid round trip",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_sqlalchemy_native_time_and_uuid_round_trip"
+  },
+  {
+    "id": "KB-REG-030",
+    "title": "Regression: sqlalchemy sqlserver bit and uuid bind result types",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_sqlalchemy_sqlserver_bit_and_uuid_bind_result_types"
+  },
+  {
+    "id": "KB-REG-031",
+    "title": "Regression: rewritten cache eviction closes old server statement",
+    "nodeid": "tests/kes/execution_transactions_statements/test_execution_regressions.py::test_rewritten_cache_eviction_closes_old_server_statement"
+  },
+  {
+    "id": "KB-REG-032",
+    "title": "Regression: oracle reflected default preserves double colon literal",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_oracle_reflected_default_preserves_double_colon_literal"
+  },
+  {
+    "id": "KB-REG-033",
+    "title": "Regression: combined mode detection types transactions and statement cache",
+    "nodeid": "tests/kes/sqlalchemy_dialect/test_dialect_regressions.py::test_combined_mode_detection_types_transactions_and_statement_cache"
+  },
+  {
+    "id": "KB-REG-034",
+    "title": "Regression: hex binary accepts odd digits and rejects invalid text",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_hex_binary_accepts_odd_digits_and_rejects_invalid_text"
+  },
+  {
+    "id": "KB-REG-035",
+    "title": "Regression: naive time rejects timezone aware parameters",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_naive_time_rejects_timezone_aware_parameters"
+  },
+  {
+    "id": "KB-REG-036",
+    "title": "Regression: date scalar and tuple decoders accept timestamp text",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_date_scalar_and_tuple_decoders_accept_timestamp_text"
+  },
+  {
+    "id": "KB-REG-037",
+    "title": "Regression: fractional seconds preserve timezone",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_fractional_seconds_preserve_timezone"
+  },
+  {
+    "id": "KB-REG-038",
+    "title": "Regression: invalid datetime is not silently normalized",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_invalid_datetime_is_not_silently_normalized"
+  },
+  {
+    "id": "KB-REG-039",
+    "title": "Regression: oracle day second interval decodes to timedelta",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_oracle_day_second_interval_decodes_to_timedelta"
+  },
+  {
+    "id": "KB-REG-040",
+    "title": "Regression: oracle day second interval rejects invalid text",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_oracle_day_second_interval_rejects_invalid_text"
+  },
+  {
+    "id": "KB-REG-041",
+    "title": "Regression: sqlserver uuid accepts objects and valid strings",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_sqlserver_uuid_accepts_objects_and_valid_strings"
+  },
+  {
+    "id": "KB-REG-042",
+    "title": "Regression: sqlserver uuid rejects invalid strings and other types",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_sqlserver_uuid_rejects_invalid_strings_and_other_types"
+  },
+  {
+    "id": "KB-REG-043",
+    "title": "Regression: boolean text is case insensitive but strict",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_boolean_text_is_case_insensitive_but_strict"
+  },
+  {
+    "id": "KB-REG-044",
+    "title": "Regression: sqlserver datetimeoffset preserves offset",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_sqlserver_datetimeoffset_preserves_offset"
+  },
+  {
+    "id": "KB-REG-045",
+    "title": "Regression: sqlserver datetimeoffset registers discovered oid",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_sqlserver_datetimeoffset_registers_discovered_oid"
+  },
+  {
+    "id": "KB-REG-046",
+    "title": "Regression: sqlserver money round trip is locale independent",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_sqlserver_money_round_trip_is_locale_independent"
+  },
+  {
+    "id": "KB-REG-047",
+    "title": "Regression: oracle interval driver and sqlalchemy round trip",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_oracle_interval_driver_and_sqlalchemy_round_trip"
+  },
+  {
+    "id": "KB-REG-048",
+    "title": "Regression: sqlserver uuid string parameters round trip",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_sqlserver_uuid_string_parameters_round_trip"
+  },
+  {
+    "id": "KB-REG-049",
+    "title": "Regression: sqlserver datetimeoffset round trip when server provides type",
+    "nodeid": "tests/kes/types_and_codecs/test_codec_regressions.py::test_sqlserver_datetimeoffset_round_trip_when_server_provides_type"
   }
 ]

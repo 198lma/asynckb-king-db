@@ -2,7 +2,7 @@
 # Modified for asynckb: independent package imports and generated notices.
 #
 # Copyright (C) 2016-present the asyncpg authors and contributors
-# <see AUTHORS file>
+# <see NOTICE file>
 #
 # This module is part of asynckb and is released under
 # the Apache 2.0 License: http://www.apache.org/licenses/LICENSE-2.0
@@ -51,7 +51,7 @@ async def runner(args):
     buf = (
         '# Modified for asynckb: independent distribution and KES support.\n'
         '# Copyright (C) 2016-present the asyncpg authors and contributors\n'
-        '# <see AUTHORS file>\n'
+        '# <see NOTICE file>\n'
         '#\n'
         '# This module is part of asynckb and is released under\n'
         '# the Apache 2.0 License: http://www.apache.org/licenses/LICENSE-2.0'
