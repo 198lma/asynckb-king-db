@@ -19,6 +19,15 @@ def load_tool():
 
 
 class PerformanceAccountingTests(unittest.TestCase):
+    def test_resource_sampling_works_on_supported_platforms(self):
+        async def sample_resources():
+            return load_tool().resources()
+
+        sample = asyncio.run(sample_resources())
+        self.assertGreater(sample["rss_mib"], 0)
+        self.assertGreater(sample["file_descriptors"], 0)
+        self.assertGreaterEqual(sample["asyncio_tasks"], 0)
+
     def test_reports_percentiles_and_rate_from_completed_operations(self):
         self.assertTrue(
             SCRIPT.exists(), "benchmark tool has not been implemented"

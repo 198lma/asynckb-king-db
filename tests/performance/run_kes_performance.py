@@ -8,6 +8,8 @@ import argparse
 from array import array
 import asyncio
 from collections import Counter
+import ctypes
+from ctypes import wintypes
 from datetime import datetime, timezone
 from decimal import Decimal
 import gc
@@ -49,12 +51,55 @@ def summarize(latencies, elapsed):
 
 
 def resources():
-    status = Path("/proc/self/status").read_text()
-    rss_kib = int(next(line.split()[1] for line in status.splitlines()
-                       if line.startswith("VmRSS:")))
+    if sys.platform == "win32":
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        counters = ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(counters)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.GetProcessHandleCount.argtypes = [
+            wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD),
+        ]
+        psapi.GetProcessMemoryInfo.argtypes = [
+            wintypes.HANDLE, ctypes.POINTER(ProcessMemoryCounters),
+            wintypes.DWORD,
+        ]
+        process = kernel32.GetCurrentProcess()
+        if not psapi.GetProcessMemoryInfo(
+                process, ctypes.byref(counters), counters.cb):
+            raise ctypes.WinError()
+        handle_count = wintypes.DWORD()
+        if not kernel32.GetProcessHandleCount(
+                process, ctypes.byref(handle_count)):
+            raise ctypes.WinError()
+        rss_mib = counters.WorkingSetSize / (1024 * 1024)
+        open_handles = handle_count.value
+    else:
+        import resource
+
+        peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        divisor = 1024 if sys.platform != "darwin" else 1024 * 1024
+        rss_mib = peak_rss / divisor
+        fd_path = Path("/proc/self/fd" if sys.platform.startswith("linux")
+                       else "/dev/fd")
+        open_handles = len(list(fd_path.iterdir()))
     return {
-        "rss_mib": round(rss_kib / 1024, 3),
-        "file_descriptors": len(list(Path("/proc/self/fd").iterdir())),
+        "rss_mib": round(rss_mib, 3),
+        "file_descriptors": open_handles,
         "asyncio_tasks": len(asyncio.all_tasks()),
     }
 
