@@ -7,13 +7,15 @@ from pathlib import Path
 import asynckb
 import pytest
 
-from tests.kes.support.config import KESConfig
+from tests.kes.support.config import (
+    DEFAULT_PORTS, KESConfig, connection_setting,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.hookimpl(tryfirst=True)
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+def pytest_collection_modifyitems(config, items: list[pytest.Item]) -> None:
     manifest_path = Path(__file__).with_name("case_manifest.json")
     cases = json.loads(manifest_path.read_text(encoding="utf-8"))
     by_id = {case["id"]: case for case in cases}
@@ -23,6 +25,8 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             "case_id manifest contains duplicate IDs or targets"
         )
 
+    selected = config.getoption("--kes-mode")
+    excluded = []
     for item in items:
         relative = item.path.relative_to(PROJECT_ROOT).as_posix()
         if not relative.startswith("tests/kes/"):
@@ -48,6 +52,22 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             ("case_source", target),
         ])
 
+        if selected != "all":
+            required = {mode for mode in DEFAULT_PORTS
+                        if f"{mode}_config" in item.fixturenames}
+            if hasattr(item, "callspec"):
+                for name in ("auth_lab", "isolated_kes",
+                             "isolated_whitelist_kes", "target_mode"):
+                    if name in item.callspec.params:
+                        required.add(item.callspec.params[name])
+            if required - {selected}:
+                excluded.append(item)
+
+    if excluded:
+        config.hook.pytest_deselected(items=excluded)
+        excluded_set = set(excluded)
+        items[:] = [item for item in items if item not in excluded_set]
+
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
@@ -61,12 +81,35 @@ def pytest_addoption(parser: pytest.Parser) -> None:
               "external authentication"),
     )
     parser.addoption(
+        "--kes-require", choices=("password", "explicit"),
+        help="Require passwords or all connection settings for selected modes",
+    )
+    parser.addoption(
         "--kes-mode",
         action="store",
         choices=("mysql", "oracle", "sqlserver", "all"),
-        default=os.environ.get("ASYNCKB_KES_MODE", "all"),
+        default=os.environ.get("ASYNCKB_KES_MODE") or "all",
         help="KES compatibility mode to test (default: all)",
     )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    selected = config.getoption("--kes-mode")
+    if selected != "all" and selected not in DEFAULT_PORTS:
+        raise pytest.UsageError(f"unsupported KES mode: {selected}")
+    required = config.getoption("--kes-require")
+    if not required or config.option.collectonly:
+        return
+    fields = ("PASSWORD",)
+    if required == "explicit":
+        fields = ("HOST", "PORT", "USER", "PASSWORD", "DATABASE")
+    for mode in DEFAULT_PORTS if selected == "all" else (selected,):
+        for field in fields:
+            if not connection_setting(mode, field):
+                raise pytest.UsageError(
+                    f"set ASYNCKB_KES_{mode.upper()}_{field} or "
+                    f"ASYNCKB_KES_{field} for {mode} integration tests"
+                )
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
@@ -74,11 +117,7 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
         return
 
     selected = metafunc.config.getoption("--kes-mode")
-    modes = (
-        ("mysql", "oracle", "sqlserver")
-        if selected == "all"
-        else (selected,)
-    )
+    modes = tuple(DEFAULT_PORTS) if selected == "all" else (selected,)
     metafunc.parametrize("kes_mode", modes, ids=modes)
 
 
@@ -89,9 +128,10 @@ def _config_for_mode(
     selected = request.config.getoption("--kes-mode")
     if selected not in {"all", mode}:
         pytest.skip(f"{mode} test excluded by --kes-mode={selected}")
-    if not os.environ.get("ASYNCKB_KES_PASSWORD"):
-        pytest.skip("set ASYNCKB_KES_PASSWORD to run KES integration tests")
-    return KESConfig.from_env(mode)
+    try:
+        return KESConfig.from_env(mode)
+    except RuntimeError as error:
+        pytest.skip(str(error))
 
 
 @pytest.fixture

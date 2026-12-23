@@ -1,154 +1,222 @@
 .. Modified for asynckb:
    independent distribution and KingbaseES compatibility.
 
-asynckb with KingbaseES compatibility modes
-============================================
+asynckb：KingbaseES Python 异步驱动
+==========================================
 
-``asynckb`` is an independent asyncio driver for KingbaseES (KES) in MySQL,
-Oracle, and SQL Server compatibility modes. It implements the KES protocol,
-prepared statements, codecs, transactions, cursors, and connection pooling
-without loading ``libkci``.
+``asynckb`` 通过 asyncio 连接 KingbaseES（KES）的 MySQL、Oracle 和 SQL Server
+兼容模式实例。驱动直接实现数据库协议，提供预处理语句、类型编解码、事务、游标和连接池，
+无需安装 ``libkci``。使用 SQLAlchemy 2.0 的应用可以通过同一个异步方言访问这三种模式。
 
-See the `source repository <https://github.com/king-db/asynckb>`_ and
-`release tag v1.0.0 <https://github.com/king-db/asynckb/releases/tag/v1.0.0>`_.
+`项目源码 <https://github.com/king-db/asynckb>`_ · `v1.0.0 发布包 <https://github.com/king-db/asynckb/releases/tag/v1.0.0>`_ · `更新记录 <https://github.com/king-db/asynckb/blob/main/CHANGELOG.md>`_
 
-The runtime path is::
+安装发布包
+--------------------
 
-    asyncio application / SQLAlchemy AsyncEngine
-        -> asynckb Connection / Pool
-        -> asynckb Cython protocol and codecs
-        -> KES protocol
-        -> KingbaseES MySQL, Oracle, or SQL Server compatibility mode
+发布包适用于标准 CPython 3.9 至 3.14，支持 Linux x86_64（glibc 2.17 及以上）
+和 Windows AMD64。建议在源码目录外创建并激活虚拟环境。
+下载与解释器及平台匹配的 wheel，放入当前目录下的 ``wheels`` 文件夹。
+例如，``cp310`` 对应 CPython 3.10，``win_amd64`` 对应 64 位 Windows。
 
-KES-specific code is limited to mode validation, dynamic KES type-codec
-registration, mode transaction syntax, small protocol-behavior corrections,
-and SQLAlchemy MySQL/Oracle/SQL Server dialects. The current implementation
-uses the inherited COPY and LISTEN/NOTIFY protocol implementations.
+安装驱动时，请将下方文件名替换为实际下载的文件名。
 
-The single-result query interfaces reject multiple result sets with
-``UnsupportedClientFeatureError`` rather than flattening unrelated rows.
-SQLAlchemy Engines keep one detected compatibility mode and reject physical
-connections in a different mode.
+.. code-block:: console
 
-Installation
-------------
+    python -m pip install --upgrade pip
+    python -m pip install "./wheels/asynckb-1.0.0-cp310-cp310-win_amd64.whl"
 
-Release wheels target standard CPython 3.9 through 3.14 on Linux x86_64
-(glibc 2.17 or newer) and Windows AMD64. Once the version is available on
-your package index, choose one installation in a virtual environment::
+使用 SQLAlchemy 时，在文件名后加上 ``[sqlalchemy]``。方言已随驱动提供，
+pip 会安装 SQLAlchemy 2.0 的 asyncio 支持和 greenlet。
+需要数据库迁移时，可改用 ``[alembic]``，同时安装 Alembic。
+
+.. code-block:: console
+
+    python -m pip install "./wheels/asynckb-1.0.0-cp310-cp310-win_amd64.whl[sqlalchemy]"
+
+离线环境请下载对应平台和 Python 版本的依赖包，按 ``SHA256SUMS`` 校验文件，
+将驱动和依赖的所有 wheel 放在 ``wheels`` 下。以下命令离线安装驱动及 SQLAlchemy。
+
+.. code-block:: console
+
+    python -m pip install --no-index --find-links=./wheels "asynckb[sqlalchemy]==1.0.0"
+
+如果所用的 Python 包索引已提供此版本，也可以按需选择一条命令安装。
+
+.. code-block:: console
 
     python -m pip install asynckb
-    python -m pip install 'asynckb[sqlalchemy]'
-    python -m pip install 'asynckb[alembic]'
+    python -m pip install "asynckb[sqlalchemy]"
+    python -m pip install "asynckb[alembic]"
 
-The wheel includes the KES dialect. Both extras install SQLAlchemy 2.0
-with asyncio support and greenlet. The Alembic extra also installs Alembic.
-Release artifacts include platform-specific wheels and offline dependency
-bundles for CPython 3.9 through 3.14 on Linux x86_64 and Windows AMD64.
-Offline bundles include SHA256SUMS files. Verify checksums before installation.
+安装后检查依赖、版本和实际加载路径。
 
-Build from source
------------------
+.. code-block:: console
 
-Start in a clean checkout containing setup.py and pyproject.toml.
-On Ubuntu with the distribution's default Python, install the compiler,
-matching CPython headers and virtual environment support::
+    python -m pip check
+    python -c "import asynckb; print(asynckb.__version__, asynckb.__file__)"
+
+从源码编译
+--------------------
+
+在包含 ``setup.py`` 和 ``pyproject.toml`` 的源码根目录操作。
+Ubuntu 使用系统默认 Python 时，可按以下步骤安装编译器和 Python 开发头文件。
+使用其他版本时，请将开发包和虚拟环境工具换成匹配的版本，如 ``python3.10-dev``
+和 ``python3.10-venv``。
+
+.. code-block:: bash
 
     sudo apt update
     sudo apt install build-essential python3-dev python3-venv
     python3 -m venv .venv
     source .venv/bin/activate
 
-For a non-default Python, use matching packages such as python3.10-dev
-and python3.10-venv and create the environment with python3.10.
-On Windows AMD64, install 64-bit CPython and Visual Studio Build Tools
-with Desktop development with C++ and the Windows SDK. In PowerShell
-use the following instead (Python 3.10 example)::
+Windows AMD64 需要 64 位 CPython 和 Visual Studio Build Tools。
+安装时勾选“使用 C++ 的桌面开发”和 Windows SDK。以 Python 3.10 为例，在 PowerShell 中执行以下命令。
+
+.. code-block:: powershell
 
     py -3.10 -m venv .venv
     .\.venv\Scripts\Activate.ps1
 
-On either platform, run the following in the activated environment::
+在任一平台激活虚拟环境后，运行以下命令构建本机 wheel。
+
+.. code-block:: console
 
     python -m pip install --upgrade pip
     python -m pip wheel --no-deps --wheel-dir dist/local .
 
-pip creates an isolated build environment, installs setuptools, packaging
-and Cython, then compiles the protocol, record and pgproto extensions.
-The result in dist/local is a wheel for the current interpreter and host.
-For local development and unit tests in the checkout, use an editable
-build so the source package can load the extensions::
+pip 在隔离环境安装 setuptools、packaging 和 Cython，编译 protocol、record 和 pgproto 扩展。
+生成的 wheel 位于 ``dist/local``，安装方法与发布包相同。开发和运行源码测试时，使用可编辑安装，
+确保源码目录下能加载编译扩展。
+
+.. code-block:: console
 
     python -m pip install -e ".[alembic]" pytest "pytest-asyncio>=0.23"
     python -m pytest tests/kes -m unit -q
 
-Install and verify a wheel
---------------------------
+使用驱动连接 KES
+-------------------------
 
-Create a fresh virtual environment outside the source tree. Copy the
-matching wheel from dist/local or the release assets into an empty
-directory named wheels in your working directory. For example, cp310
-requires CPython 3.10 and win_amd64 requires 64-bit Windows. To install
-with SQLAlchemy from the local driver wheel and fetch dependencies from
-your package index, run from the parent of wheels. Replace the example
-filename with the exact name of your wheel, keeping the extra in brackets::
-
-    python -m pip install --upgrade pip
-    python -m pip install "./wheels/asynckb-1.0.0-cp310-cp310-win_amd64.whl[sqlalchemy]"
-
-For offline installation, put the contents of the matching per-target
-bundle in wheels, including all dependencies. Use this command instead::
-
-    python -m pip install --no-index --find-links=./wheels "asynckb[sqlalchemy]==1.0.0"
-
-Verify the selected environment::
-
-    python -m pip check
-    python -c "import asynckb; print(asynckb.__version__, asynckb.__file__)"
-
-To build all 12 distribution wheels, run the Release workflow manually
-on main with ARM64 disabled. The Linux and Windows jobs use cibuildwheel
-to build, install and test each wheel. Download release-assets for the
-driver wheels and SHA256SUMS or offline-ubuntu-latest and
-offline-windows-latest for the per-target dependency bundles. Manual
-runs do not publish a release. See the delivery guide for the equivalent
-local Docker and Windows commands.
-
-Basic usage
------------
+将主机、端口、用户名和库名改成实际值。驱动认证成功后执行 ``SHOW DATABASE_MODE``，
+通过 ``get_kes_mode()`` 可读取识别结果。以下示例连接 MySQL 模式时输出 ``mysql 1``。
 
 .. code-block:: python
 
     import asyncio
+    from getpass import getpass
+
     import asynckb
 
+
     async def main():
-        connection = await asynckb.connect(
-            host="127.0.0.1",
-            port=54321,
-            user="system",
-            password="password",
-            database="test",
-            ssl=False,
+        con = await asynckb.connect(
+            host="127.0.0.1", port=54321, database="test",
+            user="system", password=getpass("KES 密码: "),
         )
         try:
-            row = await connection.fetchrow(
-                "SELECT CAST($1 AS INT) AS id, "
-                "CAST($2 AS VARCHAR(30)) AS name", 1, "KES"
-            )
-            print(row["id"], row["name"])
+            mode = con.get_kes_mode()
+            sql = "SELECT 1 FROM dual" if mode == "oracle" else "SELECT 1"
+            print(mode, await con.fetchval(sql))
         finally:
-            await connection.close()
+            await con.close()
+
 
     asyncio.run(main())
 
-The driver runs ``SHOW DATABASE_MODE`` after authentication and automatically
-selects the corresponding KES compatibility mode.  The detected mode is
-available through ``connection.get_kes_mode()``.  Passing
-``kes_mode="mysql"``, ``kes_mode="oracle"`` or ``kes_mode="sqlserver"`` is
-optional and enables an explicit mode check when required.
+可在连接时传入 ``kes_mode="mysql"``、``kes_mode="oracle"`` 或 ``kes_mode="sqlserver"``
+校验实例的实际模式。该参数不会切换服务器模式。
 
-Connection service files may also declare the KES compatibility mode::
+使用 SQLAlchemy 2.0
+----------------------------
+
+安装 ``[sqlalchemy]`` 或 ``[alembic]`` 后，三种兼容模式统一使用
+``kingbase+asynckb://user:password@host:port/database``。方言根据首个连接的实际模式
+选择 SQL 编译器和反射逻辑。一个 Engine 只接受同一模式的连接，访问多个模式请分别创建 Engine。
+
+以下示例用 ``URL.create()`` 传入原始密码，避免手动转义特殊字符。查询成功时输出 ``1``。
+
+.. code-block:: python
+
+    import asyncio
+    from getpass import getpass
+
+    from sqlalchemy import URL, literal, select
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+
+    async def main():
+        url = URL.create(
+            "kingbase+asynckb", host="127.0.0.1", port=54321,
+            database="test", username="system", password=getpass("KES 密码: "),
+        )
+        engine = create_async_engine(url)
+        try:
+            async with engine.connect() as con:
+                print(await con.scalar(select(literal(1))))
+        finally:
+            await engine.dispose()
+
+
+    asyncio.run(main())
+
+连接真实数据库运行测试
+----------------------------------
+
+测试位于源码的 ``tests/kes`` 目录。先按“从源码编译”完成可编辑安装，再在源码根目录执行。
+请使用独立测试库，账号需有创建和删除表、模式、函数及存储过程等对象的权限。
+实库用例默认关闭 TLS，请仅在可信测试环境中运行。
+
+在 Bash 中只测试一个模式时，仅需提供该模式的连接参数。例如，以下命令依次运行连接初始化、
+SQLAlchemy 方言和该模式全部适用用例。
+
+.. code-block:: bash
+
+    read -rsp "MySQL 模式密码: " ASYNCKB_KES_MYSQL_PASSWORD
+    export ASYNCKB_KES_MYSQL_PASSWORD
+    ./run_kes_tests.sh connection --kes-mode mysql -q
+    ./run_kes_tests.sh sqlalchemy --kes-mode mysql -q
+    ./run_kes_tests.sh all --kes-mode mysql -q
+
+``--kes-mode`` 优先于 ``ASYNCKB_KES_MODE``，默认值为 ``all``。
+选择单个模式时，其他模式的实库用例和跨模式用例会被排除。
+三个模式的默认端口和专用密码变量如下。
+
+* ``mysql`` 使用 54321 和 ``ASYNCKB_KES_MYSQL_PASSWORD``。
+* ``oracle`` 使用 54322 和 ``ASYNCKB_KES_ORACLE_PASSWORD``。
+* ``sqlserver`` 使用 54323 和 ``ASYNCKB_KES_SQLSERVER_PASSWORD``。
+
+每个模式都可独立设置 ``HOST``、``PORT``、``USER``、``PASSWORD`` 和 ``DATABASE``。
+每项依次取非空的 ``ASYNCKB_KES_<模式>_<字段>``、通用的 ``ASYNCKB_KES_<字段>`` 和默认值。
+默认主机为 ``127.0.0.1``，用户为 ``system``，库名为 ``test``，密码必须提供。
+完整示例见源码中的 ``tests/kes/kes-test.env.example``。
+
+例如在新的 Bash 会话中，让 MySQL 和 SQL Server 共用密码，并为 Oracle 单独指定账号和密码。
+请替换示例账号，按实际环境设置其他参数。
+
+.. code-block:: bash
+
+    read -rsp "通用密码: " ASYNCKB_KES_PASSWORD
+    export ASYNCKB_KES_PASSWORD
+    export ASYNCKB_KES_ORACLE_USER=oracle_tester
+    read -rsp "Oracle 模式密码: " ASYNCKB_KES_ORACLE_PASSWORD
+    export ASYNCKB_KES_ORACLE_PASSWORD
+    ./run_kes_tests.sh all --kes-mode all -q
+
+脚本还支持 ``protocol``、``types``、``execution`` 和 ``pool`` 分组。
+``unit`` 分组和 ``--collect-only`` 无需密码。需要修改认证配置或启动独立实例的用例默认跳过，
+可加 ``-rs`` 查看跳过原因。没有 Bash 时，设置相同的环境变量后直接使用 pytest。
+
+.. code-block:: console
+
+    python -m pytest tests/kes --kes-mode mysql --kes-require password -q
+    python -m pytest tests/kes/sqlalchemy_dialect --kes-mode mysql --kes-require password -q
+
+连接服务文件
+--------------------
+
+服务文件也可声明兼容模式。下面的示例用于本地测试。
+
+.. code-block:: ini
 
     [kes]
     host=127.0.0.1
@@ -158,144 +226,77 @@ Connection service files may also declare the KES compatibility mode::
     sslmode=disable
     kes_mode=mysql
 
-The service can then be selected explicitly with
-``asynckb.connect(service="kes", servicefile="/path/to/pg_service.conf")``
-or through the standard ``PGSERVICE`` and ``PGSERVICEFILE`` environment
-variables.  An explicit ``kes_mode`` argument takes precedence over the
-service-file value.
+可以调用 ``asynckb.connect(service="kes", servicefile="/path/to/pg_service.conf")``
+或设置 ``PGSERVICE`` 和 ``PGSERVICEFILE``。显式传入的 ``kes_mode`` 优先于服务文件中的值。
 
-Parameter placeholders
-----------------------
+参数占位符
+--------------------
 
-The original ``$1``, ``$2`` syntax remains available.  Parameterized queries
-also accept MySQL ``?``, Oracle ``:1`` / ``:name``, and SQL Server ``@name``.
-These markers are translated before statement preparation; values still use
-protocol Bind messages, never SQL interpolation.  For example::
+所有模式都支持 ``$1``、``$2`` 等位置参数，也可使用下列对应模式的写法。
+驱动在预处理前转换占位符，通过协议 Bind 消息单独传递参数值。
 
-    # Use the form matching the connection's detected mode.
-    await connection.fetchval("SELECT CAST(? AS INT)", 42)       # MySQL
-    await connection.fetchval("SELECT CAST(:value AS INT)", 42)  # Oracle
-    await connection.fetchval("SELECT CAST(@value AS INT)", 42)  # SQL Server
+.. code-block:: python
 
-Values remain positional arguments, not dictionaries.  Oracle numeric
-markers retain their numbers; named markers use the first available number,
-reserving existing numeric markers.  Oracle and SQL Server names are
-case-sensitive; only identical names reuse a binding position.  Strings,
-quoted identifiers and comments are not rewritten.  MySQL ``?`` and ``$n`` markers
-cannot be mixed; use ``??`` for a literal question-mark operator in a
-parameterized MySQL query (``?|`` and ``?&`` are preserved).
+    # 在已建立连接的异步函数中，按实际模式选择一行
+    await con.fetchval("SELECT CAST(? AS INT)", 42)                 # MySQL
+    await con.fetchval("SELECT CAST(:value AS INT) FROM dual", 42)  # Oracle
+    await con.fetchval("SELECT CAST(@value AS INT)", 42)            # SQL Server
 
-The conversion applies to ``fetch*()``, ``prepare()``, cursors and batch
-binding.  An already prepared statement is reused without rewriting.
-``execute(sql)`` without arguments sends the original SQL unchanged.
-SQL Server declared locals, ``@@`` variables and EXEC argument labels are
-preserved, but this does not add server support for parameterized DECLARE
-batches or named EXEC argument assignment.  Other SQL syntax is not
-translated. Other SQL syntax and server capabilities remain mode-specific.
+* 参数按位置传入。即使使用命名占位符，也请按顺序传值。
+  Oracle 的 ``:1`` 等数字占位符保留原编号，命名占位符使用未占用的编号。
+  Oracle 和 SQL Server 的参数名区分大小写，完全同名时复用同一个参数。
+* MySQL 同一条语句中不能混用 ``?`` 和 ``$n``。参数化查询用 ``??`` 表示字面问号运算符，
+  ``?|`` 和 ``?&`` 保持原样。服务器无法推断类型时可能将参数识别为文本，可显式使用 ``CAST($1 AS INT)``。
+* 字符串、带引号的标识符和注释保持原样。SQL Server 的局部变量、``@@`` 变量和
+  ``EXEC`` 参数标签也会保留。参数化 ``DECLARE`` 批处理及 ``EXEC`` 命名赋值仍受服务器限制。
+* 转换适用于 ``fetch*()``、``prepare()``、游标和批量绑定。已预处理的语句直接复用，
+  不带参数的 ``execute(sql)`` 原样发送 SQL。
 
-SQLAlchemy
-----------
+SQLAlchemy 方言与兼容性
+----------------------------------
 
-The package registers one SQLAlchemy 2.0.x asynchronous dialect::
+方言实现位于 ``asynckb/dialects/sqlalchemy.py``，保留 ``asynckb.sa_dialect`` 兼容导入路径。
+单独使用驱动无需安装 SQLAlchemy。方言支持表、视图、列、主键、外键、唯一约束、检查约束和索引的反射。
 
-    kingbase+asynckb://user:password@host:port/database
+可通过 URL 指定连接选项。例如，下面的本地测试配置关闭 TLS 协商和 SQLAlchemy 预处理语句缓存，
+并将命令超时设为 5 秒。
 
-After authentication, asynckb runs ``SHOW DATABASE_MODE`` and the unified
-dialect selects its MySQL, Oracle, or SQL Server implementation from the
-detected mode.  Applications do not put the compatibility mode in the URL.
-
-The optional integration lives in ``asynckb/dialects/sqlalchemy.py``.
-The ``asynckb.sa_dialect`` module remains a compatibility import.
-Install the ``sqlalchemy`` extra to use the dialect; importing the driver
-alone does not require SQLAlchemy.
-
-Standard asynckb connection options can be supplied in the URL.  For example,
-the following disables TLS negotiation, disables SQLAlchemy's prepared
-statement cache, and sets the default command timeout::
+.. code-block:: text
 
     kingbase+asynckb://user:password@host:port/database?sslmode=disable&prepared_statement_cache_size=0&command_timeout=5
 
-Repeated ``host=address:port`` query parameters enable asynckb multi-host
-fallback.  Numeric cache and timeout values and the ``direct_tls`` boolean are
-converted to their native Python types by the dialect.
+重复指定 ``host=地址:端口`` 可配置多个候选主机。方言会转换缓存大小、超时等数值以及 ``direct_tls`` 布尔值。
 
-These dialects use mode-specific SQL compilers and provide KES catalog
-reflection for tables, views, columns, primary keys, foreign keys, unique
-constraints, check constraints, and indexes.
+三种兼容模式均已验证文本、CSV 和二进制 COPY、LISTEN/NOTIFY、预处理语句、游标、事务、
+取消操作、连接池和动态类型编解码。单结果集查询接口遇到多个结果集时会抛出
+``UnsupportedClientFeatureError``。驱动只转换参数占位符，应用需按实例模式编写 SQL，
+包括字符串拼接和 DDL 事务处理。
 
-Compatibility boundaries
-------------------------
+* **MySQL** 支持 MySQL 标识符引用、``AUTO_INCREMENT``、``LIMIT/OFFSET``、
+  ``ON DUPLICATE KEY UPDATE``、字符串拼接、``LAST_INSERT_ID()`` 和 KES 目录反射。
+* **Oracle** 使用 SQLAlchemy 的 Oracle 编译器，支持标识列、计算列、序列、流式结果、
+  注释反射和增删改语句的 ``RETURNING``。KES 直接返回行，省略 ``INTO``。
+  批量 ``RETURNING`` 使用 ``PreparedStatement.fetchmany()``，驱动不提供 Oracle 风格的 OUT 绑定变量。
+  已验证的实例支持字面量 ``CALL``，但拒绝扩展协议绑定的 ``CALL`` 参数。
+  该实例没有 ``VARBINARY``，二进制数据可用 ``BLOB`` 或 ``BYTEA``。
+* **SQL Server** 支持标识列、流式结果、增删改语句的 ``RETURNING``、嵌套事务、
+  原生注释和 KES 目录反射。已验证的 V009R001C010 实例不支持计算列语法。
 
-The KES MySQL, Oracle, and SQL Server instances have been verified with text,
-CSV, and binary COPY, LISTEN/NOTIFY, prepared statements, cursors,
-transactions, cancellation, connection pooling, and dynamic KES codecs.  The Oracle
-SQLAlchemy dialect additionally supports identity and computed columns,
-sequences, streamed results, single-row INSERT/UPDATE/DELETE RETURNING, and
-KES catalog reflection for constraints, comments, and indexes.
+使用文本协议编解码的 KES 兼容类型调用 ``set_builtin_type_codec()`` 时，必须指定
+``format='text'``。直接套用 PostgreSQL 二进制编解码可能导致时间戳偏移或 JSON 数据出现额外标记。
+需要自定义 Python 类型转换时请使用 ``set_type_codec()``。
 
-The KES SQL Server mode supports identity columns, streamed results,
-INSERT/UPDATE/DELETE RETURNING, nested transactions, native comments, and KES
-catalog reflection.  The tested V009R001C010 server does not support computed
-column syntax, so that server capability is not advertised by this dialect.
+构建发布矩阵
+--------------------
 
-SQL passed directly to asynckb is not translated.  Applications must use SQL
-for the active KES compatibility mode.  In MySQL mode, the unified
-``kingbase+asynckb`` dialect provides MySQL quoting, ``AUTO_INCREMENT``,
-``LIMIT/OFFSET``, ``ON DUPLICATE KEY UPDATE``, string concatenation,
-``LAST_INSERT_ID()``, and KES MySQL catalog reflection.  In Oracle mode it
-uses SQLAlchemy's Oracle compiler.
-PostgreSQL-specific SQL semantics such as ``||`` string concatenation or
-transactional DDL are intentionally not emulated by the driver.
+在 main 分支手动运行 Release 工作流并关闭 ARM64 选项，可由 cibuildwheel 为 Linux 和 Windows
+构建、安装并测试 12 个 wheel。手动运行不会发布版本。驱动及校验文件位于 ``release-assets``，
+各平台离线依赖包位于 ``offline-ubuntu-latest`` 和 ``offline-windows-latest``。
+构建参数见 ``pyproject.toml`` 和 Release 工作流。
 
-KES compatibility types registered with a text wire codec cannot be aliased
-to a PostgreSQL binary builtin codec.  For those types,
-``set_builtin_type_codec()`` requires ``format='text'``; use
-``set_type_codec()`` when custom Python conversion is needed.  This prevents
-silent timestamp shifts and binary JSON marker leakage in KES MySQL mode.
+许可证
+--------------------
 
-KES Oracle mode returns rows for ``RETURNING`` without an Oracle ``INTO``
-clause.  The dialect compiles SQLAlchemy RETURNING to that form and maps
-SQLAlchemy executemany RETURNING to asynckb's ``PreparedStatement.fetchmany()``.
-Oracle-style OUT bind variables remain outside asynckb's API; regular and
-batched RETURNING provide the equivalent DML result path supported by KES.
-The tested Oracle-mode server rejects extended-protocol parameters in
-``CALL`` statements, although literal ``CALL`` statements work.  It also does
-not expose ``VARBINARY``; use the supported ``BLOB`` or ``BYTEA`` types for
-binary data.
-
-The tested MySQL-mode server can infer an untyped placeholder as ``text`` in
-some expressions.  Use an explicit mode type such as ``CAST($1 AS INT)`` when
-the surrounding expression does not determine the intended parameter type.
-
-Testing against KES
--------------------
-
-The three-mode KES tests, including codec, SQLAlchemy and lifecycle regressions,
-are maintained under ``tests/kes``.
-
-Set the password and run all three compatibility modes::
-
-    ASYNCKB_KES_PASSWORD=password ./run_kes_tests.sh all -q
-
-Run a specific layer or compatibility mode with::
-
-    ./run_kes_tests.sh unit -q
-    ASYNCKB_KES_PASSWORD=password \
-        ./run_kes_tests.sh all --kes-mode mysql -q
-    ASYNCKB_KES_PASSWORD=password ./run_kes_tests.sh sqlalchemy -q
-
-The suite covers the portable asynckb API, KES-specific behavior, SQLAlchemy,
-and Alembic against MySQL, Oracle, and SQL Server compatibility modes.  The
-default local endpoints are ports 54321, 54322, and 54323 respectively; all
-connection settings can be overridden with ``ASYNCKB_KES_*`` environment
-variables.
-
-License
--------
-
-See `LICENSE <LICENSE>`_ and `NOTICE <NOTICE>`_ for the Apache License 2.0,
-component licenses and attribution.
-
-Project changes are recorded in ``CHANGELOG.md``. The wheel matrix and
-platform-specific build commands are defined in ``pyproject.toml`` and the
-Release workflow.
+项目采用 Apache License 2.0。组件许可及归属信息见
+`LICENSE <https://github.com/king-db/asynckb/blob/main/LICENSE>`_ 和
+`NOTICE <https://github.com/king-db/asynckb/blob/main/NOTICE>`_。

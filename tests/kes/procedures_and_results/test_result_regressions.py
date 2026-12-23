@@ -1,25 +1,16 @@
 """KES regression tests for procedures and results."""
 import asyncio
-import os
 import asynckb
 import pytest
-from tests.kes.support.config import KESConfig, unique_object_name
-
-
-@pytest.fixture(params=['mysql', 'oracle', 'sqlserver'])
-def review_config(request):
-    if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-        pytest.skip('ASYNCKB_KES_PASSWORD is required')
-    return KESConfig.from_env(request.param)
+from tests.kes.support.config import unique_object_name
 
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-018")
-def test_multiset_fetch_rejects_merged_business_rows():
+def test_multiset_fetch_rejects_merged_business_rows(
+        sqlserver_config):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        config = KESConfig.from_env('sqlserver')
+        config = sqlserver_config
         con = await asynckb.connect(**config.connection_kwargs())
         try:
             for query in ("SELECT 101 AS id, 'order A' AS label; "
@@ -37,11 +28,11 @@ def test_multiset_fetch_rejects_merged_business_rows():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-019")
-def test_routine_result_set_boundaries(review_config):
+def test_routine_result_set_boundaries(kes_config):
     """Empty positions and heterogeneous results must never be merged."""
     async def scenario():
-        mode = review_config.mode
-        con = await asynckb.connect(**review_config.connection_kwargs())
+        mode = kes_config.mode
+        con = await asynckb.connect(**kes_config.connection_kwargs())
         queries = (
             "SELECT 101 AS id, 'order A' AS label",
             "SELECT 101 AS id, CAST(500.00 AS NUMERIC(12,2)) AS amount",

@@ -1,20 +1,12 @@
 """KES regression tests for execution transactions statements."""
 import asyncio
-import os
 from types import SimpleNamespace
 import asynckb
 from asynckb import kes
 from asynckb.connection import Connection, _StatementCache
 from asynckb.transaction import Transaction, TransactionState
 import pytest
-from tests.kes.support.config import KESConfig, unique_object_name
-
-
-@pytest.fixture(params=['mysql', 'oracle', 'sqlserver'])
-def review_config(request):
-    if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-        pytest.skip('ASYNCKB_KES_PASSWORD is required')
-    return KESConfig.from_env(request.param)
+from tests.kes.support.config import unique_object_name
 
 
 @pytest.mark.unit
@@ -162,9 +154,10 @@ def test_deallocate_lexer_handles_comments_without_matching_other_sql(
 @pytest.mark.parametrize('api', ['executemany', 'fetchmany', 'prepared'])
 @pytest.mark.parametrize('interruption', ['timeout', 'cancel'])
 @pytest.mark.case_id("KB-REG-021")
-def test_batch_execution_interruptions_preserve_rows(api, interruption):
+def test_batch_execution_interruptions_preserve_rows(
+        sqlserver_config, api, interruption):
     async def scenario():
-        config = KESConfig.from_env('sqlserver')
+        config = sqlserver_config
         con = await asynckb.connect(**config.connection_kwargs())
         observer = await asynckb.connect(**config.connection_kwargs())
         name = unique_object_name('batch_interrupt', 'sqlserver')
@@ -237,7 +230,8 @@ def test_batch_execution_interruptions_preserve_rows(api, interruption):
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-022")
-def test_batch_finalize_timeout_rolls_back_written_rows():
+def test_batch_finalize_timeout_rolls_back_written_rows(
+        sqlserver_config):
     async def scenario():
         class SlowFinalize(asynckb.Connection):
             delay_finalize = False
@@ -249,7 +243,7 @@ def test_batch_finalize_timeout_rolls_back_written_rows():
                 return await super().execute(query, *args, **kwargs)
 
         con = await asynckb.connect(
-            **KESConfig.from_env('sqlserver').connection_kwargs(),
+            **sqlserver_config.connection_kwargs(),
             connection_class=SlowFinalize,
         )
         name = unique_object_name('finalize_timeout', 'sqlserver')
@@ -284,7 +278,7 @@ def test_batch_finalize_timeout_rolls_back_written_rows():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-023")
-def test_transaction_start_failure_recovers_on_live_connection(review_config):
+def test_transaction_start_failure_recovers_on_live_connection(kes_config):
     async def scenario():
         class RejectBegin(asynckb.Connection):
             reject_begin = False
@@ -295,9 +289,9 @@ def test_transaction_start_failure_recovers_on_live_connection(review_config):
                     query = 'BEGIN TRANSACTION ISOLATION LEVEL invalid'
                 return await super().execute(query, *args, **kwargs)
 
-        con = await asynckb.connect(**review_config.connection_kwargs(),
+        con = await asynckb.connect(**kes_config.connection_kwargs(),
                                     connection_class=RejectBegin)
-        name = unique_object_name('begin_failure', review_config.mode)
+        name = unique_object_name('begin_failure', kes_config.mode)
         await con.execute(f'CREATE TABLE {name}(id INT)')
         try:
             con.reject_begin = True
@@ -377,10 +371,8 @@ def test_batch_recovery_timeout_terminates_without_masking_error(
 @pytest.mark.integration
 @pytest.mark.parametrize('api', ['connection', 'prepared'])
 @pytest.mark.case_id("KB-REG-025")
-def test_batch_timeout_includes_savepoint_setup(api):
+def test_batch_timeout_includes_savepoint_setup(sqlserver_config, api):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
 
         class SlowSavepointConnection(asynckb.Connection):
             async def execute(self, query, *args, **kwargs):
@@ -389,7 +381,7 @@ def test_batch_timeout_includes_savepoint_setup(api):
                 return await super().execute(query, *args, **kwargs)
 
         con = await asynckb.connect(
-            **KESConfig.from_env('sqlserver').connection_kwargs(),
+            **sqlserver_config.connection_kwargs(),
             connection_class=SlowSavepointConnection)
         try:
             stmt = await con.prepare('SELECT CAST($1 AS INT)')
@@ -409,10 +401,9 @@ def test_batch_timeout_includes_savepoint_setup(api):
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-026")
-def test_batch_timeout_after_begin_does_not_leave_open_transaction():
+def test_batch_timeout_after_begin_does_not_leave_open_transaction(
+        sqlserver_config):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
 
         class SlowBeginConnection(asynckb.Connection):
             async def execute(self, query, *args, **kwargs):
@@ -422,7 +413,7 @@ def test_batch_timeout_after_begin_does_not_leave_open_transaction():
                 return result
 
         con = await asynckb.connect(
-            **KESConfig.from_env('sqlserver').connection_kwargs(),
+            **sqlserver_config.connection_kwargs(),
             connection_class=SlowBeginConnection)
         try:
             with pytest.raises(asyncio.TimeoutError):
@@ -438,11 +429,10 @@ def test_batch_timeout_after_begin_does_not_leave_open_transaction():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-027")
-def test_batch_cancellation_during_setup_recovers_transaction_state():
+def test_batch_cancellation_during_setup_recovers_transaction_state(
+        sqlserver_config):
     """取消 SAVEPOINT/BEGIN 后回滚批处理且保留外层事务状态。"""
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
 
         setup_started = asyncio.Event()
 
@@ -455,7 +445,7 @@ def test_batch_cancellation_during_setup_recovers_transaction_state():
                 return result
 
         con = await asynckb.connect(
-            **KESConfig.from_env('sqlserver').connection_kwargs(),
+            **sqlserver_config.connection_kwargs(),
             connection_class=SlowSetupConnection)
         try:
             for nested in (False, True):
@@ -481,12 +471,12 @@ def test_batch_cancellation_during_setup_recovers_transaction_state():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-031")
-def test_rewritten_cache_eviction_closes_old_server_statement(review_config):
+def test_rewritten_cache_eviction_closes_old_server_statement(kes_config):
     async def scenario():
         con = await asynckb.connect(
-            **review_config.connection_kwargs(), statement_cache_size=1)
+            **kes_config.connection_kwargs(), statement_cache_size=1)
         marker = {'mysql': '?', 'oracle': ':value',
-                  'sqlserver': '@value'}[review_config.mode]
+                  'sqlserver': '@value'}[kes_config.mode]
         try:
             assert await con.fetchval(f'SELECT CAST({marker} AS INT)', 7) == 7
             old = next(con._stmt_cache.iter_statements())

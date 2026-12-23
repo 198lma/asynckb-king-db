@@ -169,11 +169,13 @@ def auth_lab(request, tmp_path_factory):
     selected = request.config.getoption("--kes-mode")
     if selected not in ("all", request.param):
         pytest.skip(f"{request.param} excluded by --kes-mode={selected}")
-    if not os.environ.get("ASYNCKB_KES_PASSWORD"):
-        pytest.skip("set ASYNCKB_KES_PASSWORD")
+    try:
+        config = KESConfig.from_env(request.param)
+    except RuntimeError as error:
+        pytest.skip(str(error))
     pytest.importorskip("fcntl", reason="local HBA tests require POSIX locks")
     lab = AuthenticationLab(
-        KESConfig.from_env(request.param), tmp_path_factory.mktemp("kes-auth")
+        config, tmp_path_factory.mktemp("kes-auth")
     )
     try:
         asyncio.run(lab.setup())

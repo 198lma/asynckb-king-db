@@ -1,18 +1,9 @@
 """KES regression tests for pool."""
 import asyncio
-import os
 import asynckb
 from asynckb.connection import Connection
 from asynckb.pool import Pool
 import pytest
-from tests.kes.support.config import KESConfig
-
-
-@pytest.fixture(params=['mysql', 'oracle', 'sqlserver'])
-def review_config(request):
-    if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-        pytest.skip('ASYNCKB_KES_PASSWORD is required')
-    return KESConfig.from_env(request.param)
 
 
 @pytest.mark.unit
@@ -128,7 +119,7 @@ def test_pool_rejects_wrong_connection_type_and_terminates_it():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-020")
-def test_pool_wrong_live_connection_type_is_closed_on_server(review_config):
+def test_pool_wrong_live_connection_type_is_closed_on_server(kes_config):
     async def scenario():
         class Expected(asynckb.Connection):
             pass
@@ -136,18 +127,18 @@ def test_pool_wrong_live_connection_type_is_closed_on_server(review_config):
         class Wrong(asynckb.Connection):
             pass
 
-        observer = await asynckb.connect(**review_config.connection_kwargs())
+        observer = await asynckb.connect(**kes_config.connection_kwargs())
         created = []
 
         async def connect(*args, **kwargs):
             con = await asynckb.connect(
-                **review_config.connection_kwargs(),
+                **kes_config.connection_kwargs(),
                 connection_class=Wrong if not created else Expected,
             )
             created.append((con, con.get_server_pid()))
             return con
 
-        options = review_config.connection_kwargs()
+        options = kes_config.connection_kwargs()
         options.pop('timeout')
         pool = await asynckb.create_pool(
             **options, min_size=0, max_size=1,

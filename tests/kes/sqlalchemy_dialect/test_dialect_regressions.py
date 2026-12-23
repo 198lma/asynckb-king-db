@@ -2,7 +2,6 @@
 import asyncio
 import datetime
 from decimal import Decimal
-import os
 import uuid
 import asynckb
 from asynckb.dialects.sqlalchemy import (
@@ -17,14 +16,7 @@ from sqlalchemy import exc
 from sqlalchemy import event
 from sqlalchemy.dialects import mysql, mssql
 from sqlalchemy.ext.asyncio import create_async_engine
-from tests.kes.support.config import KESConfig, unique_object_name
-
-
-@pytest.fixture(params=['mysql', 'oracle', 'sqlserver'])
-def review_config(request):
-    if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-        pytest.skip('ASYNCKB_KES_PASSWORD is required')
-    return KESConfig.from_env(request.param)
+from tests.kes.support.config import unique_object_name
 
 
 @pytest.mark.unit
@@ -106,9 +98,9 @@ def test_sqlserver_uuid_processor_accepts_decoded_uuid(as_uuid):
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-015")
-def test_sqlalchemy_high_precision_numeric_round_trip(review_config):
+def test_sqlalchemy_high_precision_numeric_round_trip(kes_config):
     async def scenario():
-        engine = create_async_engine(review_config.sqlalchemy_dsn())
+        engine = create_async_engine(kes_config.sqlalchemy_dsn())
         try:
             for precision, scale, literal in (
                 (18, 2, '1000000000000000.01'),
@@ -117,7 +109,7 @@ def test_sqlalchemy_high_precision_numeric_round_trip(review_config):
                 (38, 18, '12345678901234567890.123456789012345678'),
             ):
                 table = Table(
-                    unique_object_name('precision', review_config.mode),
+                    unique_object_name('precision', kes_config.mode),
                     MetaData(), Column('id', Integer, primary_key=True,
                                        autoincrement=False),
                     Column('amount', Numeric(precision, scale)),
@@ -174,12 +166,11 @@ def test_sqlalchemy_high_precision_numeric_round_trip(review_config):
 ])
 @pytest.mark.case_id("KB-REG-016")
 def test_engine_keeps_dialect_identity_and_rejects_mode_changes(
-        first_mode, next_mode):
+        first_mode, next_mode, mysql_config, oracle_config, sqlserver_config):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        configs = [KESConfig.from_env(mode)
-                   for mode in (first_mode, next_mode)]
+        by_mode = {c.mode: c for c in (mysql_config, oracle_config,
+                                       sqlserver_config)}
+        configs = [by_mode[first_mode], by_mode[next_mode]]
         connections = []
 
         async def creator():
@@ -213,12 +204,9 @@ def test_engine_keeps_dialect_identity_and_rejects_mode_changes(
 @pytest.mark.parametrize('register_before_connect', [True, False])
 @pytest.mark.case_id("KB-REG-017")
 def test_engine_dialect_events_survive_mode_initialization(
-        register_before_connect):
+        mysql_config, register_before_connect):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        engine = create_async_engine(
-            KESConfig.from_env('mysql').sqlalchemy_dsn())
+        engine = create_async_engine(mysql_config.sqlalchemy_dsn())
         seen = []
 
         def observe(cursor, statement, parameters, context):
@@ -244,11 +232,10 @@ def test_engine_dialect_events_survive_mode_initialization(
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-028")
-def test_oracle_explicit_schema_prevents_shadow_table_writes():
+def test_oracle_explicit_schema_prevents_shadow_table_writes(
+        oracle_config):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        config = KESConfig.from_env('oracle')
+        config = oracle_config
         schema = unique_object_name('schema', 'oracle')
         name = unique_object_name('shadow', 'oracle')
         admin = await asynckb.connect(**config.connection_kwargs())
@@ -280,13 +267,13 @@ def test_oracle_explicit_schema_prevents_shadow_table_writes():
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize('mode', ['mysql', 'sqlserver'])
+@pytest.mark.parametrize('target_mode', ['mysql', 'sqlserver'])
 @pytest.mark.case_id("KB-REG-029")
-def test_sqlalchemy_native_time_and_uuid_round_trip(mode):
+def test_sqlalchemy_native_time_and_uuid_round_trip(request, target_mode):
+    config = request.getfixturevalue(f'{target_mode}_config')
+    mode = config.mode
+
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        config = KESConfig.from_env(mode)
         type_ = (mysql.TIME(fsp=6) if mode == 'mysql'
                  else mssql.UNIQUEIDENTIFIER())
         table = Table(unique_object_name('native_type', mode), MetaData(),
@@ -328,11 +315,10 @@ def test_sqlalchemy_native_time_and_uuid_round_trip(mode):
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-030")
-def test_sqlalchemy_sqlserver_bit_and_uuid_bind_result_types():
+def test_sqlalchemy_sqlserver_bit_and_uuid_bind_result_types(
+        sqlserver_config):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        config = KESConfig.from_env('sqlserver')
+        config = sqlserver_config
         engine = create_async_engine(config.sqlalchemy_dsn())
         table = Table(
             unique_object_name('bit_uuid', 'sqlserver'), MetaData(),
@@ -382,11 +368,10 @@ def test_sqlalchemy_sqlserver_bit_and_uuid_bind_result_types():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-032")
-def test_oracle_reflected_default_preserves_double_colon_literal():
+def test_oracle_reflected_default_preserves_double_colon_literal(
+        oracle_config):
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        config = KESConfig.from_env('oracle')
+        config = oracle_config
         name = unique_object_name('literal_default', 'oracle')
         engine = create_async_engine(config.sqlalchemy_dsn())
         try:
@@ -416,14 +401,13 @@ def test_oracle_reflected_default_preserves_double_colon_literal():
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize('mode', ['mysql', 'oracle', 'sqlserver'])
 @pytest.mark.case_id("KB-REG-033")
-def test_combined_mode_detection_types_transactions_and_statement_cache(mode):
+def test_combined_mode_detection_types_transactions_and_statement_cache(
+        kes_config):
     """一条业务流组合验证自动识别、类型、事务和缓存清理。"""
     async def scenario():
-        if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-            pytest.skip('ASYNCKB_KES_PASSWORD is required')
-        config = KESConfig.from_env(mode)
+        config = kes_config
+        mode = config.mode
         engine = create_async_engine(config.sqlalchemy_dsn())
         table = Table(
             unique_object_name('combined_flow', mode), MetaData(),

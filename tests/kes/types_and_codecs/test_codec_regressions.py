@@ -2,19 +2,11 @@
 import asyncio
 import datetime
 from decimal import Decimal
-import os
 import uuid
 import asynckb
 from asynckb import kes
 from asynckb.protocol.protocol import ConnectionSettings
 import pytest
-from tests.kes.support.config import KESConfig
-
-
-def _config(mode):
-    if not os.environ.get('ASYNCKB_KES_PASSWORD'):
-        pytest.skip('ASYNCKB_KES_PASSWORD is required')
-    return KESConfig.from_env(mode)
 
 
 @pytest.mark.unit
@@ -191,9 +183,9 @@ def test_sqlserver_datetimeoffset_registers_discovered_oid():
 ])
 @pytest.mark.case_id("KB-REG-046")
 def test_sqlserver_money_round_trip_is_locale_independent(
-        locale, type_name, large):
+        sqlserver_config, locale, type_name, large):
     async def scenario():
-        con = await asynckb.connect(**_config('sqlserver').connection_kwargs())
+        con = await asynckb.connect(**sqlserver_config.connection_kwargs())
         try:
             await con.fetchval("SELECT set_config('lc_monetary',$1,false)",
                                locale)
@@ -216,13 +208,14 @@ def test_sqlserver_money_round_trip_is_locale_independent(
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-047")
-def test_oracle_interval_driver_and_sqlalchemy_round_trip():
+def test_oracle_interval_driver_and_sqlalchemy_round_trip(
+        oracle_config):
     from sqlalchemy import bindparam, select
     from sqlalchemy.dialects.oracle import INTERVAL
     from sqlalchemy.ext.asyncio import create_async_engine
 
     async def scenario():
-        config = _config('oracle')
+        config = oracle_config
         con = await asynckb.connect(**config.connection_kwargs())
         engine = create_async_engine(config.sqlalchemy_dsn())
         try:
@@ -249,9 +242,10 @@ def test_oracle_interval_driver_and_sqlalchemy_round_trip():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-048")
-def test_sqlserver_uuid_string_parameters_round_trip():
+def test_sqlserver_uuid_string_parameters_round_trip(
+        sqlserver_config):
     async def scenario():
-        con = await asynckb.connect(**_config('sqlserver').connection_kwargs())
+        con = await asynckb.connect(**sqlserver_config.connection_kwargs())
         try:
             expected = uuid.UUID('550e8400-e29b-41d4-a716-446655440000')
             query = 'SELECT CAST($1 AS sys.uniqueidentifier)'
@@ -271,9 +265,10 @@ def test_sqlserver_uuid_string_parameters_round_trip():
 
 @pytest.mark.integration
 @pytest.mark.case_id("KB-REG-049")
-def test_sqlserver_datetimeoffset_round_trip_when_server_provides_type():
+def test_sqlserver_datetimeoffset_round_trip_when_server_provides_type(
+        sqlserver_config):
     async def scenario():
-        con = await asynckb.connect(**_config('sqlserver').connection_kwargs())
+        con = await asynckb.connect(**sqlserver_config.connection_kwargs())
         try:
             exists = await con.fetchval(
                 "SELECT count(*) FROM pg_catalog.pg_type t "

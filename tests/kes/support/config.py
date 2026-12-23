@@ -8,6 +8,17 @@ from urllib.parse import quote
 import asynckb
 
 
+DEFAULT_PORTS = {"mysql": 54321, "oracle": 54322, "sqlserver": 54323}
+
+
+def connection_setting(mode: str, name: str, default: str = "") -> str:
+    return (
+        os.environ.get(f"ASYNCKB_KES_{mode.upper()}_{name}")
+        or os.environ.get(f"ASYNCKB_KES_{name}")
+        or default
+    )
+
+
 @dataclass(frozen=True)
 class KESConfig:
     mode: str
@@ -19,28 +30,24 @@ class KESConfig:
 
     @classmethod
     def from_env(cls, mode: str) -> "KESConfig":
-        if mode not in {"mysql", "oracle", "sqlserver"}:
+        if mode not in DEFAULT_PORTS:
             raise ValueError(f"unsupported KES mode: {mode}")
 
-        password = os.environ.get("ASYNCKB_KES_PASSWORD")
+        password = connection_setting(mode, "PASSWORD")
         if not password:
             raise RuntimeError(
-                "ASYNCKB_KES_PASSWORD must be set for integration tests"
+                f"set ASYNCKB_KES_{mode.upper()}_PASSWORD or "
+                "ASYNCKB_KES_PASSWORD for integration tests"
             )
 
-        port_name = f"ASYNCKB_KES_{mode.upper()}_PORT"
-        default_ports = {
-            "mysql": 54321,
-            "oracle": 54322,
-            "sqlserver": 54323,
-        }
+        default_port = str(DEFAULT_PORTS[mode])
         return cls(
             mode=mode,
-            host=os.environ.get("ASYNCKB_KES_HOST", "127.0.0.1"),
-            port=int(os.environ.get(port_name, default_ports[mode])),
-            user=os.environ.get("ASYNCKB_KES_USER", "system"),
+            host=connection_setting(mode, "HOST", "127.0.0.1"),
+            port=int(connection_setting(mode, "PORT", default_port)),
+            user=connection_setting(mode, "USER", "system"),
             password=password,
-            database=os.environ.get("ASYNCKB_KES_DATABASE", "test"),
+            database=connection_setting(mode, "DATABASE", "test"),
         )
 
     def connection_kwargs(self, **overrides: object) -> dict[str, object]:
