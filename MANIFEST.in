@@ -8,3 +8,4 @@ include tools/check_test_traceability.py tools/offline_wheels.py
 include tools/release_wheels.py tools/smoke_wheel.py
 include tools/tests/test_release_wheels.py
 include tools/tests/test_traceability.py
+include tools/tests/trace_helpers/*.py
